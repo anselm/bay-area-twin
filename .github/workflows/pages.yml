@@ -23,7 +23,7 @@ jobs:
       - name: Version entry assets
         run: node scripts/fingerprint-assets.mjs
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
       - name: Deploy
