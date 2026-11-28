@@ -42,9 +42,9 @@ Open http://127.0.0.1:4177. Any ordinary static server can serve `dist/`.
 
 `dist/assets/sources.json` is the source manifest. The downloaded NOAA F32 elevation/bathymetry grid is real, with historical and mixed-datum sources, resampled to 513×513. The terrain mesh uses 129×129 vertices. Its vertical scale is intentionally exaggerated.
 
-Building footprints/heights are simplified from a bounded 20,000-feature San Francisco municipal-source sample served through a public ArcGIS mirror. A spatial sampling step retains 9,983 rendered buildings. They are footprint extrusions, not photogrammetric facades. A further 6,592 spatially sampled OpenStreetMap footprints cover the visible surrounding land, including western East Bay and Marin communities. Regional height coverage is incomplete; missing heights use a clearly documented two-storey display default.
+Buildings and roads are read from the [esimv1 data warehouse](https://data.earthlight.cloud), which holds this slice as the place `san-francisco-bay`. The buildings are OpenStreetMap outlines over the whole slice, 316,000 of them, each with one height and a note of where it came from: San Francisco's 2010 lidar survey of the footprint at the same place, the map's own height or storey tag, Microsoft's estimate, or a guess from neighbouring buildings or from the building's kind and size. The page draws 23,850 of them: in the city the tallest of each thousandth-of-a-degree cell and then the tallest of the rest up to 14,000, and outside it the tallest of each coarser cell (9,850). Of those drawn, 13,295 carry a surveyed height and 8,435 Microsoft's estimate. They are footprint extrusions, not photogrammetric facades, and a sample, not a census. Bridge towers and anchorages mapped as buildings are left out because the page draws its own bridges.
 
-Street centerlines and 8,000 historical street-tree points come through public mirrors of municipal records. These are partial historical snapshots. SF park vegetation sketches, animal tracks, utility routes, vehicle movement, solar changes, wind and currents are illustrative, not live observations or calibrated forecasts. Golden Gate/Bay Bridge and landmark silhouettes are geographically positioned but artistically constructed.
+Roads are OpenStreetMap centrelines of the classes residential and above, 28,653 over the slice, from the same warehouse. The 8,000 historical street-tree points come through a public mirror of a municipal record and are a partial historical snapshot. SF park vegetation sketches, animal tracks, utility routes, vehicle movement, solar changes, wind and currents are illustrative, not live observations or calibrated forecasts. Golden Gate/Bay Bridge and landmark silhouettes are geographically positioned but artistically constructed.
 
 This is a visual explanation of a twin's component systems, not an operational predictive Bay Area twin. Data provenance remains available within the interface rather than being implied by realistic motion.
 
@@ -54,7 +54,8 @@ This is a visual explanation of a twin's component systems, not an operational p
 - All geographic data and geometry are bundled snapshots; no runtime map API, analytics, or external CDN calls. Compressed geometry loads in parallel; the terrain appears before the city finishes assembling. Rendering pauses offscreen and in hidden tabs.
 - `dist/main.js`: scene, geographic transforms, render batches, motion and controls.
 - `dist/style.css`: wide hero, mobile and compact embed layouts.
-- `scripts/fetch-data.py`, `fetch-features.py`, `prepare-data.py`: reproducible bounded data acquisition and reduction, with raw request URLs cached locally. Python with Pillow and NumPy is required only to rebuild data.
+- `scripts/prepare-from-warehouse.py`: cuts the buildings and roads from two fixed products of the data warehouse and checks each against the checksum in its catalogue entry. Python's standard library only.
+- `scripts/fetch-data.py`, `fetch-features.py`, `prepare-data.py`: the elevation grid and the street trees, with raw request URLs cached locally. Python with Pillow and NumPy is required only to rebuild these.
 
 Three.js was chosen to keep iteration focused on the composition, data and interaction. It can also support a later WebGPU renderer. Moving this custom GLSL-free scene to the WebGPU/TSL material stack would still require compatibility testing. Raw WebGPU is not currently justified by measured performance needs; it remains an option if compute-heavy model coupling becomes central.
 
@@ -72,13 +73,15 @@ The built layer includes brighter moving city headlights, two-way bridge traffic
 
 ## Static data preparation
 
-Visitors fetch only files from this site. NOAA and ArcGIS are contacted only when deliberately refreshing the saved snapshots; development and deployment do not refetch them.
+Visitors fetch only files from this site. The data warehouse, NOAA and ArcGIS are contacted only when deliberately refreshing the saved snapshots; development and deployment do not refetch them.
 
 ```sh
 # Optional: refresh downloaded snapshots (Python, Pillow and NumPy required).
 npm run data:fetch
-# Reduce the snapshots and prebuild packed city geometry and terrain contours.
+# Reduce the snapshots, cut buildings and roads from the warehouse, and prebuild packed city geometry and terrain contours.
 npm run data:prepare
+# Or only the buildings and roads (needs no Python packages).
+npm run data:warehouse
 # Or rebuild geometry alone from the existing prepared data.
 npm run prepare:geometry
 ```
@@ -93,7 +96,7 @@ Commit the prepared `dist/assets/` files with the site. Raw downloads are cached
 
 `python3 scripts/fetch-vegetation.py` prepares a Marin vegetation grid from the California wildlife agency mirror of the Marin Fine Scale Vegetation Map. Requires Pillow. The 2018 landscape classification and 2019 LiDAR mean stand heights distinguish forest, shrub and herbaceous patches. Dots sample mapped polygons, not individual tree positions. SF street trees remain a separate historical point inventory; SF park sketches remain illustrative.
 
-`python3 scripts/fetch-regional.py` downloads a bounded OpenStreetMap roads/buildings snapshot. Run `npm run prepare:geometry` afterward. Regional footprints outside SF are spatially sampled. Heights use OSM height/levels when present, otherwise an illustrative 6.2m default. Regional roads supplement the SF sample; major routes receive greater brightness. © OpenStreetMap contributors, ODbL 1.0. The frame includes only western Oakland/Berkeley, not those entire cities. Everything remains static at runtime.
+`python3 scripts/prepare-from-warehouse.py` reads the slice's buildings and roads from the data warehouse (`buildings/massing/san-francisco-bay/2026-11-28` and `roads/osm/san-francisco-bay/2026-11-28`). Run `npm run prepare:geometry` afterward. A product there is never changed once made, so the same two addresses give the same assets; to take a newer map, change the date in the script to a newer product. Major routes receive greater brightness. © OpenStreetMap contributors, ODbL 1.0; heights also from the City and County of San Francisco and Microsoft's Global ML Building Footprints. The frame includes only western Oakland/Berkeley, not those entire cities. Everything remains static at runtime.
 
 ## Develop and push updates
 
@@ -144,16 +147,7 @@ Use the **Pages URL**, not a github.com source link or raw.githubusercontent.com
 
 An iframe isolates the scene's styles and Three.js from the wiki. Updating the Pages deployment updates every embedding page. For a stable article edition, use a separately hosted versioned copy. Alternatively copy `dist/` into your wiki's public assets under `bay-area-twin/` and change the iframe URL to `/bay-area-twin/?backdrop=1`; preserve the folder layout and attribution. No npm package or Git submodule is required.
 
-The reproducible mirror path for refreshing regional data is:
-
-```sh
-python3 scripts/fetch-regional-mirror.py
-python3 scripts/fetch-roads-mirror.py
-python3 scripts/fetch-regional.py
-npm run prepare:geometry
-```
-
-The source footprint acquisition is a bounded sample (up to 100,000 features per crop), not a complete municipal census. Rendering selects the tallest available footprint in each coarse geographic bin outside SF, retaining 6,592 regional footprints in this snapshot. Roads retain the broader mapped network. The first two commands require network access only during preparation; cached responses are reused. The original Overpass path is retained as a fallback, but overloaded public servers may fail. Rerunning `data:prepare` resets the SF base and source manifest; rerun the regional preparation afterward and preserve the additional source records.
+Until 27 November 2026 the buildings and roads were fetched by this repository's own scripts from Overpass and from ArcGIS mirrors of municipal and OpenStreetMap data (a 20,000-footprint sample of the city, a partial street sample). Those scripts are gone; the git history has them. The warehouse now does that fetching once, for this model and for others.
 
 ## Notes for agents embedding this widget
 

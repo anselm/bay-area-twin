@@ -33,3 +33,5 @@ Future entries should be short and written when meaningful decisions happen. Pre
 14. [Bridge demo](20261018-bridge-demo.md) — a fixed-step promotional descent with smoother GIFs and a sharp video master.
 
 15. [Wiki link](20261018-wiki-link.md) — keep digitaltwins.wiki visible in the top-left, including backdrop mode.
+
+16. [Buildings and roads from the data warehouse](20261127-buildings-and-roads-from-the-warehouse.md) — one script reads two fixed products of data.earthlight.cloud in place of four fetchers.

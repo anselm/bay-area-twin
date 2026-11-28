@@ -9,8 +9,8 @@
   "grid": 513,
   "height_min_m": -113.03356170654297,
   "height_max_m": 783.7405395507812,
-  "raw_building_count": 20000,
-  "rendered_building_count": 16575,
+  "raw_building_count": 316219,
+  "rendered_building_count": 23850,
   "retrieved": "2026-10-17",
   "sources": [
     {
@@ -21,27 +21,10 @@
       "notes": "F32 grid resampled to 513\u00d7513. Mosaic combines historical surveys and vertical datums; not current marine navigation or a tidal model. Land and seabed exaggeration are visual."
     },
     {
-      "id": "sf-buildings",
-      "title": "City and County of San Francisco building footprints, via public ArcGIS mirror",
-      "url": "https://data.sf.gov/Geographic-Locations-and-Boundaries/Building-Footprints/ynuv-fyni",
-      "mirror": "https://services5.arcgis.com/wXYNaciObHUosEnt/ArcGIS/rest/services/Rooftop_Solar_Power_Potential_San_Francisco_WFL1/FeatureServer/9",
-      "kind": "observed_derived",
-      "license": "Open Data Commons PDDL (official source)",
-      "notes": "20,000-source-feature bounded sample. Simplified footprints and median height; historical city records, not current full Bay Area coverage. Source identifiers retained."
-    },
-    {
       "id": "motion",
       "title": "Illustrative processes and animated agents",
       "kind": "illustrative",
       "notes": "Wind, currents, solar cycle, wildlife, vessels, cars, flight paths, utility lines and vegetation sketches are designed illustrations, not observed live feeds or a calibrated simulation. Bridge and landmark meshes are stylized, geographically positioned illustrations."
-    },
-    {
-      "id": "sf-streets",
-      "title": "SF Public Works street centerlines (2022 mirror snapshot)",
-      "url": "https://data.sf.gov/d/3psu-pn9h",
-      "mirror": "https://services3.arcgis.com/O2D69KF7KJAcdYlc/arcgis/rest/services/Transit_Stops/FeatureServer/9",
-      "kind": "observed_derived",
-      "notes": "Partial sampled centerline network; public mirror, historical snapshot. Not current road traffic."
     },
     {
       "id": "sf-trees",
@@ -72,17 +55,36 @@
       "notes": "2018 landscape classification, 2019 LiDAR stand heights. Golden Gate National Parks Conservancy / Tukman Geospatial and project partners. Generalized polygons rasterized to 512-cell grid, grouped forest, scrub and herbaceous cover. Dots are display samples, not individual surveyed trees."
     },
     {
-      "id": "osm-regional",
-      "title": "OpenStreetMap regional roads and buildings",
-      "url": "https://www.openstreetmap.org/copyright",
+      "id": "warehouse-buildings",
+      "title": "Building outlines with heights, from the esimv1 data warehouse",
+      "url": "https://data.earthlight.cloud/buildings/massing/san-francisco-bay/2026-11-28/san-francisco-bay-2026-11-28.json",
+      "kind": "observed_derived",
+      "license": "ODbL 1.0 (OpenStreetMap outlines); San Francisco heights PDDL; Microsoft estimates CDLA Permissive 2.0",
+      "attribution": "\u00a9 OpenStreetMap contributors; City and County of San Francisco; Microsoft Global ML Building Footprints",
+      "height_sources_drawn": {
+        "survey": 13295,
+        "ml": 8435,
+        "tag": 172,
+        "neighbours": 335,
+        "levels": 554,
+        "estimate": 1059
+      },
+      "notes": "OpenStreetMap outlines over the whole slice. A height is the city's 2010 lidar median for the footprint at the same place (survey), the map's own tag, Microsoft's estimate (ml), or a guess from neighbours or from kind and size. Drawn: the tallest 1 of each thousandth-of-a-degree cell in the city and then the tallest of the rest up to 14,000, and the tallest one of each coarser cell outside it. Simplified outlines; not a census of buildings."
+    },
+    {
+      "id": "warehouse-roads",
+      "title": "OpenStreetMap roads, from the esimv1 data warehouse",
+      "url": "https://data.earthlight.cloud/roads/osm/san-francisco-bay/2026-11-28/san-francisco-bay-2026-11-28.json",
+      "kind": "observed_derived",
       "license": "ODbL 1.0",
-      "kind": "mapped_snapshot",
-      "notes": "Regional footprints spatially sampled outside SF. Height or levels used where present; otherwise an illustrative 6.2 m default. Major roads emphasized. Way IDs and query retained in regional assets and preparation cache."
+      "attribution": "\u00a9 OpenStreetMap contributors",
+      "notes": "Centrelines of the classes residential and above over the whole slice, the city included. Not road traffic."
     }
   ],
-  "street_segments": 12000,
+  "street_segments": 14854,
   "mapped_street_trees": 8000,
-  "regional_building_count": 6592,
-  "regional_road_features": 27540,
-  "vegetation_display_patches": 33471
+  "regional_building_count": 9850,
+  "regional_road_features": 28653,
+  "vegetation_display_patches": 33471,
+  "built_layers_retrieved": "2026-11-28"
 }
