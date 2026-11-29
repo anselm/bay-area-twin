@@ -35,3 +35,5 @@ Future entries should be short and written when meaningful decisions happen. Pre
 15. [Wiki link](20261018-wiki-link.md) — keep digitaltwins.wiki visible in the top-left, including backdrop mode.
 
 16. [Buildings and roads from the data warehouse](20261127-buildings-and-roads-from-the-warehouse.md) — one script reads two fixed products of data.earthlight.cloud in place of four fetchers.
+
+17. [Every mapped layer from the warehouse](20261128-every-mapped-layer-from-the-warehouse.md) — elevation, streams, vegetation and trees join buildings and roads; tower heights corrected.

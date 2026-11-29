@@ -18,7 +18,14 @@
       "title": "NOAA NCEI topographic/bathymetric DEM mosaic",
       "url": "https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_all/ImageServer",
       "kind": "observed_derived",
-      "notes": "F32 grid resampled to 513\u00d7513. Mosaic combines historical surveys and vertical datums; not current marine navigation or a tidal model. Land and seabed exaggeration are visual."
+      "notes": "F32 grid resampled to 513\u00d7513. Mosaic combines historical surveys and vertical datums; not current marine navigation or a tidal model. Land and seabed exaggeration are visual.",
+      "warehouse": {
+        "store": "https://data.earthlight.cloud",
+        "product": "elevation/noaa-dem-mosaic/san-francisco-bay/2026-11-29/elevation.tif",
+        "entry": "https://data.earthlight.cloud/elevation/noaa-dem-mosaic/san-francisco-bay/2026-11-29/san-francisco-bay-2026-11-29.json",
+        "made": "2026-11-29",
+        "checksum": "1220732d41a1d82b52b3a8a4593f84090640afa59e0ff4bb7fc774fa3a992dfb78ff"
+      }
     },
     {
       "id": "motion",
@@ -28,10 +35,17 @@
     },
     {
       "id": "sf-trees",
-      "title": "SF municipal street-tree inventory (Esri sample mirror, last edited 2018)",
+      "title": "SF municipal street-tree inventory (a public copy last edited 2018)",
       "url": "https://services.arcgis.com/V6ZHFr6zdgNZuVG0/arcgis/rest/services/Street_Trees/FeatureServer/0",
       "kind": "observed_derived",
-      "notes": "8000-point historical sample with mapped locations. Not all trees, not a current inventory, crown sizes stylized."
+      "notes": "8,000 of the 73,384 mapped street trees in the inventory, taken as runs of forty consecutive tree numbers (stretches of a street), every ninth run or so. Not all trees, not a current inventory, crown sizes stylized.",
+      "warehouse": {
+        "store": "https://data.earthlight.cloud",
+        "product": "trees/sf-street-trees-2018/san-francisco-bay/2026-11-29/trees.geojson.gz",
+        "entry": "https://data.earthlight.cloud/trees/sf-street-trees-2018/san-francisco-bay/2026-11-29/san-francisco-bay-2026-11-29.json",
+        "made": "2026-11-29",
+        "checksum": "122029da4642830fe2d9351f348c7dc4673ff3be1712da5c18a4d459a26b7dcf62c7"
+      }
     },
     {
       "id": "bart",
@@ -45,29 +59,44 @@
       "title": "EPA WATERS NHDPlus V2 stream centerlines",
       "url": "https://watersgeo.epa.gov/arcgis/rest/services/NHDPlus/NHDPlus/MapServer/2",
       "kind": "mapped_historical",
-      "notes": "Medium-resolution mapped streams, including intermittent channels. Smaller streams retained in this Bay Area crop; adapted from Anselm\u2019s Water Atlas. Not live water extent or discharge. Query URL and feature identifiers retained in hydrography.geojson."
+      "notes": "Medium-resolution mapped streams, including intermittent channels. Smaller streams retained in this Bay Area crop; adapted from Anselm\u2019s Water Atlas. Not live water extent or discharge. Query URL and feature identifiers retained in hydrography.geojson.",
+      "warehouse": {
+        "store": "https://data.earthlight.cloud",
+        "product": "water/nhdplus-v2/san-francisco-bay/2026-11-29/flowlines.geojson.gz",
+        "entry": "https://data.earthlight.cloud/water/nhdplus-v2/san-francisco-bay/2026-11-29/san-francisco-bay-2026-11-29.json",
+        "made": "2026-11-29",
+        "checksum": "12207dcabb0255fb9298af4240e75f2a8d36760d6a474ad6e5280b541e08e1d5c545"
+      }
     },
     {
       "id": "marin-vegetation",
       "title": "Marin County Fine Scale Vegetation Map, state agency mirror",
       "url": "https://services2.arcgis.com/Uq9r85Potqm3MfRV/ArcGIS/rest/services/biosds2960_fpu/FeatureServer/0",
       "kind": "mapped_historical",
-      "notes": "2018 landscape classification, 2019 LiDAR stand heights. Golden Gate National Parks Conservancy / Tukman Geospatial and project partners. Generalized polygons rasterized to 512-cell grid, grouped forest, scrub and herbaceous cover. Dots are display samples, not individual surveyed trees."
+      "notes": "2018 landscape classification, 2019 LiDAR stand heights. Golden Gate National Parks Conservancy / Tukman Geospatial and project partners. Generalized polygons rasterized to 512-cell grid, grouped forest, scrub and herbaceous cover. Dots are display samples, not individual surveyed trees.",
+      "warehouse": {
+        "store": "https://data.earthlight.cloud",
+        "product": "landcover/marin-fine-scale-vegetation/san-francisco-bay/2026-11-29/vegetation.geojson.gz",
+        "entry": "https://data.earthlight.cloud/landcover/marin-fine-scale-vegetation/san-francisco-bay/2026-11-29/san-francisco-bay-2026-11-29.json",
+        "made": "2026-11-29",
+        "checksum": "1220308aba74d312ecd1e01e7dcfda1d2fb39d0593b82f331b873232adcb22e00fc7"
+      },
+      "license": "CC BY 4.0"
     },
     {
       "id": "warehouse-buildings",
       "title": "Building outlines with heights, from the esimv1 data warehouse",
-      "url": "https://data.earthlight.cloud/buildings/massing/san-francisco-bay/2026-11-28/san-francisco-bay-2026-11-28.json",
+      "url": "https://data.earthlight.cloud/buildings/massing/san-francisco-bay/2026-11-29/san-francisco-bay-2026-11-29.json",
       "kind": "observed_derived",
       "license": "ODbL 1.0 (OpenStreetMap outlines); San Francisco heights PDDL; Microsoft estimates CDLA Permissive 2.0",
       "attribution": "\u00a9 OpenStreetMap contributors; City and County of San Francisco; Microsoft Global ML Building Footprints",
       "height_sources_drawn": {
-        "survey": 13295,
-        "ml": 8435,
-        "tag": 172,
-        "neighbours": 335,
-        "levels": 554,
-        "estimate": 1059
+        "survey": 13217,
+        "levels": 587,
+        "ml": 8445,
+        "tag": 236,
+        "estimate": 1065,
+        "neighbours": 300
       },
       "notes": "OpenStreetMap outlines over the whole slice. A height is the city's 2010 lidar median for the footprint at the same place (survey), the map's own tag, Microsoft's estimate (ml), or a guess from neighbours or from kind and size. Drawn: the tallest 1 of each thousandth-of-a-degree cell in the city and then the tallest of the rest up to 14,000, and the tallest one of each coarser cell outside it. Simplified outlines; not a census of buildings."
     },
@@ -85,6 +114,6 @@
   "mapped_street_trees": 8000,
   "regional_building_count": 9850,
   "regional_road_features": 28653,
-  "vegetation_display_patches": 33471,
-  "built_layers_retrieved": "2026-11-28"
+  "vegetation_display_patches": 33487,
+  "built_layers_retrieved": "2026-11-29"
 }

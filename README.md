@@ -40,11 +40,11 @@ Open http://127.0.0.1:4177. Any ordinary static server can serve `dist/`.
 
 ## Data and honesty
 
-`dist/assets/sources.json` is the source manifest. The downloaded NOAA F32 elevation/bathymetry grid is real, with historical and mixed-datum sources, resampled to 513×513. The terrain mesh uses 129×129 vertices. Its vertical scale is intentionally exaggerated.
+`dist/assets/sources.json` is the source manifest. Every mapped layer is read from the [esimv1 data warehouse](https://data.earthlight.cloud), which holds this slice as the place `san-francisco-bay`; `scripts/warehouse.py` lists the six products and their dates. The NOAA F32 elevation/bathymetry grid is real, with historical and mixed-datum sources, resampled to 513×513. The terrain mesh uses 129×129 vertices. Its vertical scale is intentionally exaggerated.
 
-Buildings and roads are read from the [esimv1 data warehouse](https://data.earthlight.cloud), which holds this slice as the place `san-francisco-bay`. The buildings are OpenStreetMap outlines over the whole slice, 316,000 of them, each with one height and a note of where it came from: San Francisco's 2010 lidar survey of the footprint at the same place, the map's own height or storey tag, Microsoft's estimate, or a guess from neighbouring buildings or from the building's kind and size. The page draws 23,850 of them: in the city the tallest of each thousandth-of-a-degree cell and then the tallest of the rest up to 14,000, and outside it the tallest of each coarser cell (9,850). Of those drawn, 13,295 carry a surveyed height and 8,435 Microsoft's estimate. They are footprint extrusions, not photogrammetric facades, and a sample, not a census. Bridge towers and anchorages mapped as buildings are left out because the page draws its own bridges.
+The buildings are OpenStreetMap outlines over the whole slice, 316,000 of them, each with one height and a note of where it came from: San Francisco's 2010 lidar survey of the footprint of like size at the same place, the map's own height or storey tag (also where the survey is plainly older than the building, as with towers finished since 2010), Microsoft's estimate, or a guess from neighbouring buildings or from the building's kind and size. The page draws 23,850 of them: in the city the tallest of each thousandth-of-a-degree cell and then the tallest of the rest up to 14,000, and outside it the tallest of each coarser cell (9,850). Of those drawn, 13,217 carry a surveyed height and 8,445 Microsoft's estimate. They are footprint extrusions, not photogrammetric facades, and a sample, not a census. Bridge towers and anchorages mapped as buildings are left out because the page draws its own bridges.
 
-Roads are OpenStreetMap centrelines of the classes residential and above, 28,653 over the slice, from the same warehouse. The 8,000 historical street-tree points come through a public mirror of a municipal record and are a partial historical snapshot. SF park vegetation sketches, animal tracks, utility routes, vehicle movement, solar changes, wind and currents are illustrative, not live observations or calibrated forecasts. Golden Gate/Bay Bridge and landmark silhouettes are geographically positioned but artistically constructed.
+Roads are OpenStreetMap centrelines of the classes residential and above, 28,653 over the slice. The 8,000 street-tree points come from a 73,384-tree copy of the city's inventory last edited in 2018, a historical snapshot. They are taken as runs of forty consecutive tree numbers, about every ninth run, so that stretches of tree-lined street show as lines. SF park vegetation sketches, animal tracks, utility routes, vehicle movement, solar changes, wind and currents are illustrative, not live observations or calibrated forecasts. Golden Gate/Bay Bridge and landmark silhouettes are geographically positioned but artistically constructed.
 
 This is a visual explanation of a twin's component systems, not an operational predictive Bay Area twin. Data provenance remains available within the interface rather than being implied by realistic motion.
 
@@ -54,8 +54,9 @@ This is a visual explanation of a twin's component systems, not an operational p
 - All geographic data and geometry are bundled snapshots; no runtime map API, analytics, or external CDN calls. Compressed geometry loads in parallel; the terrain appears before the city finishes assembling. Rendering pauses offscreen and in hidden tabs.
 - `dist/main.js`: scene, geographic transforms, render batches, motion and controls.
 - `dist/style.css`: wide hero, mobile and compact embed layouts.
-- `scripts/prepare-from-warehouse.py`: cuts the buildings and roads from two fixed products of the data warehouse and checks each against the checksum in its catalogue entry. Python's standard library only.
-- `scripts/fetch-data.py`, `fetch-features.py`, `prepare-data.py`: the elevation grid and the street trees, with raw request URLs cached locally. Python with Pillow and NumPy is required only to rebuild these.
+- `scripts/warehouse.py`: the six warehouse products the model reads, each at a fixed date, and the reader that checks each against the checksum in its catalogue entry.
+- `scripts/prepare-from-warehouse.py`: buildings and roads. Python's standard library only.
+- `scripts/prepare-data.py`: the elevation grid, streams, Marin vegetation and street trees. Needs Pillow and NumPy.
 
 Three.js was chosen to keep iteration focused on the composition, data and interaction. It can also support a later WebGPU renderer. Moving this custom GLSL-free scene to the WebGPU/TSL material stack would still require compatibility testing. Raw WebGPU is not currently justified by measured performance needs; it remains an option if compute-heavy model coupling becomes central.
 
@@ -73,15 +74,13 @@ The built layer includes brighter moving city headlights, two-way bridge traffic
 
 ## Static data preparation
 
-Visitors fetch only files from this site. The data warehouse, NOAA and ArcGIS are contacted only when deliberately refreshing the saved snapshots; development and deployment do not refetch them.
+Visitors fetch only files from this site. The data warehouse is contacted only when deliberately rebuilding the prepared assets; development and deployment do not refetch anything. This repository asks no other service for data.
 
 ```sh
-# Optional: refresh downloaded snapshots (Python, Pillow and NumPy required).
-npm run data:fetch
-# Reduce the snapshots, cut buildings and roads from the warehouse, and prebuild packed city geometry and terrain contours.
+# Cut every mapped layer from the warehouse and prebuild packed city geometry and terrain contours (Python, Pillow and NumPy required).
 npm run data:prepare
 # Or only the buildings and roads (needs no Python packages).
-npm run data:warehouse
+npm run data:built
 # Or rebuild geometry alone from the existing prepared data.
 npm run prepare:geometry
 ```
@@ -90,13 +89,13 @@ Commit the prepared `dist/assets/` files with the site. Raw downloads are cached
 
 ## Hydrography
 
-`python3 scripts/fetch-hydrography.py` saves a bounded EPA WATERS NHDPlus V2 stream snapshot. This reuses the Water Atlas source approach, retaining smaller streams instead of its order ≥ 4 selection. The cyan channels follow the terrain in the earth layer. Medium-resolution mapped channels include intermittent streams and are not live flow measurements. Ocean grid lines and the survey-block walls are deliberately faint to let channels and coastlines carry the geography.
+`scripts/prepare-data.py` takes the streams from the warehouse's copy of EPA's NHDPlus V2 flowlines (`water/nhdplus-v2`) and keeps the 75 reaches typed stream or river, smaller streams included. The cyan channels follow the terrain in the earth layer. Medium-resolution mapped channels include intermittent streams and are not live flow measurements. Ocean grid lines and the survey-block walls are deliberately faint to let channels and coastlines carry the geography.
 
 ## Regional living and built coverage
 
-`python3 scripts/fetch-vegetation.py` prepares a Marin vegetation grid from the California wildlife agency mirror of the Marin Fine Scale Vegetation Map. Requires Pillow. The 2018 landscape classification and 2019 LiDAR mean stand heights distinguish forest, shrub and herbaceous patches. Dots sample mapped polygons, not individual tree positions. SF street trees remain a separate historical point inventory; SF park sketches remain illustrative.
+`scripts/prepare-data.py` rasterises the Marin Fine Scale Vegetation Map's patches (`landcover/marin-fine-scale-vegetation` in the warehouse; CC BY 4.0, Tamalpais Lands Collaborative and Golden Gate National Parks Conservancy, via the state wildlife agency) to a 512-cell grid. The 2018 landscape classification and 2019 LiDAR mean stand heights distinguish forest, shrub and herbaceous patches. Dots sample mapped polygons, not individual tree positions. SF street trees remain a separate historical point inventory; SF park sketches remain illustrative.
 
-`python3 scripts/prepare-from-warehouse.py` reads the slice's buildings and roads from the data warehouse (`buildings/massing/san-francisco-bay/2026-11-28` and `roads/osm/san-francisco-bay/2026-11-28`). Run `npm run prepare:geometry` afterward. A product there is never changed once made, so the same two addresses give the same assets; to take a newer map, change the date in the script to a newer product. Major routes receive greater brightness. © OpenStreetMap contributors, ODbL 1.0; heights also from the City and County of San Francisco and Microsoft's Global ML Building Footprints. The frame includes only western Oakland/Berkeley, not those entire cities. Everything remains static at runtime.
+`python3 scripts/prepare-from-warehouse.py` reads the slice's buildings and roads from the data warehouse (`buildings/massing/san-francisco-bay/2026-11-29` and `roads/osm/san-francisco-bay/2026-11-28`). Run `npm run prepare:geometry` afterward. A product there is never changed once made, so the same addresses give the same assets; to take a newer map, change a date in `scripts/warehouse.py` to a newer product. Major routes receive greater brightness. © OpenStreetMap contributors, ODbL 1.0; heights also from the City and County of San Francisco and Microsoft's Global ML Building Footprints. The frame includes only western Oakland/Berkeley, not those entire cities. Everything remains static at runtime.
 
 ## Develop and push updates
 
@@ -147,7 +146,7 @@ Use the **Pages URL**, not a github.com source link or raw.githubusercontent.com
 
 An iframe isolates the scene's styles and Three.js from the wiki. Updating the Pages deployment updates every embedding page. For a stable article edition, use a separately hosted versioned copy. Alternatively copy `dist/` into your wiki's public assets under `bay-area-twin/` and change the iframe URL to `/bay-area-twin/?backdrop=1`; preserve the folder layout and attribution. No npm package or Git submodule is required.
 
-Until 27 November 2026 the buildings and roads were fetched by this repository's own scripts from Overpass and from ArcGIS mirrors of municipal and OpenStreetMap data (a 20,000-footprint sample of the city, a partial street sample). Those scripts are gone; the git history has them. The warehouse now does that fetching once, for this model and for others.
+Until 27 November 2026 the buildings and roads were fetched by this repository's own scripts from Overpass and from ArcGIS mirrors of municipal and OpenStreetMap data (a 20,000-footprint sample of the city, a partial street sample), and until 28 November the elevation, streams, vegetation and trees from NOAA, EPA and ArcGIS services. Those scripts are gone; the git history has them. The warehouse now does that fetching once, for this model and for others.
 
 ## Notes for agents embedding this widget
 

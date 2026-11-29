@@ -2,14 +2,14 @@
   "scale": 512,
   "buildings": 23850,
   "city.mesh": {
-    "values": 4343994,
-    "rawBytes": 8687988,
-    "gzipBytes": 2470074
+    "values": 4345974,
+    "rawBytes": 8691948,
+    "gzipBytes": 2472064
   },
   "city.edges": {
-    "values": 1626066,
-    "rawBytes": 3252132,
-    "gzipBytes": 1574619
+    "values": 1628994,
+    "rawBytes": 3257988,
+    "gzipBytes": 1578303
   },
   "terrain.contours": {
     "values": 46392,

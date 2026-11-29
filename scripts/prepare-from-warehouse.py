@@ -2,26 +2,21 @@
 
 The warehouse (https://data.earthlight.cloud, made with github.com/anselm/esimv1-data) holds this window as
 the place `san-francisco-bay`, with the same bounds as this model. A product there is never changed once made,
-so the two addresses below fix what this script reads, and its checksum is checked against the product's
+so the addresses in warehouse.py fix what this script reads, and each checksum is checked against the product's
 catalogue entry. Nothing else is fetched: no Overpass, no ArcGIS mirror.
 
   buildings/massing   OpenStreetMap outlines, each with one height and a note of where the height came from:
                       San Francisco's own lidar survey of the footprint at the same place (`survey`), the map's
-                      `height` or `building:levels` tag, Microsoft's estimate (`ml`), or a guess from neighbouring
+                      `height` or `building:levels` tag (also where the survey is older than the building), Microsoft's estimate (`ml`), or a guess from neighbouring
                       buildings or the building's kind and size.
   roads/osm           OpenStreetMap ways with their class and name.
 
 Writes dist/assets/buildings.json, streets.json, regional.json(.gz) and the matching entries of sources.json.
-Run `node scripts/prepare-geometry.mjs` afterwards. ESIM_DATA_STORE may name another copy of the store, a
-folder or an address. Standard library only.
+Run `node scripts/prepare-geometry.mjs` afterwards. Standard library only.
 """
-import gzip, hashlib, json, math, os, urllib.request
-from pathlib import Path
+import gzip, json, math
+from warehouse import OUT, PLACE, PRODUCTS, features
 
-ROOT = Path(__file__).resolve().parents[1]; CACHE = ROOT / 'scripts/cache/warehouse'; OUT = ROOT / 'dist/assets'
-STORE = os.environ.get('ESIM_DATA_STORE', 'https://data.earthlight.cloud').rstrip('/')
-PLACE, DATE = 'san-francisco-bay', '2026-11-28'
-PRODUCTS = {'buildings': 'buildings/massing', 'roads': 'roads/osm'}
 W, S, E, N = -122.65, 37.67, -122.27, 37.95          # the model's window
 SF = (-122.52, 37.70, -122.35, 37.815)                # the city's dense box, as the earlier scripts drew it
 ROAD_CLASSES = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified',
@@ -29,27 +24,6 @@ ROAD_CLASSES = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'reside
 MAJOR = {'motorway', 'trunk', 'primary', 'secondary', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link'}
 BRIDGE_PARTS = {'tower', 'anchorage', 'bridge'}        # bridge towers and anchorages mapped as buildings
 CITY_BUDGET = 14000                                   # footprints drawn inside the city box
-
-def read(rel):
-    if STORE.startswith('http'):
-        req = urllib.request.Request(STORE + '/' + rel, headers={'User-Agent': 'bay-layers-prepare/1'})
-        return urllib.request.urlopen(req, timeout=300).read()
-    return (Path(STORE) / rel).read_bytes()
-
-def product(key):
-    """The product's features and its catalogue entry; the bytes are kept in scripts/cache and checked."""
-    base = f'{PRODUCTS[key]}/{PLACE}/{DATE}'
-    item = json.loads(read(f'{base}/{PLACE}-{DATE}.json'))
-    asset = item['assets']['data']
-    name = asset['href'].rsplit('/', 1)[-1]
-    kept = CACHE / f'{base.replace("/", "_")}_{name}'
-    if not kept.exists():
-        CACHE.mkdir(parents=True, exist_ok=True); kept.write_bytes(read(f'{base}/{name}'))
-    data = kept.read_bytes()
-    want = asset.get('file:checksum', '')               # a multihash: 1220 then the sha256
-    got = '1220' + hashlib.sha256(data).hexdigest()
-    if want and want != got: raise SystemExit(f'{base}/{name}: checksum {got} is not the catalogue\'s {want}')
-    return json.loads(gzip.decompress(data))['features'], item, f'{base}/{name}'
 
 def in_city(c): return SF[0] <= c[0] <= SF[2] and SF[1] <= c[1] <= SF[3]
 
@@ -63,9 +37,10 @@ def simplify(points, eps=.000014):
     return [points[0], points[-1]]
 
 # ---- buildings ----------------------------------------------------------------------------------------------
-features, b_item, b_rel = product('buildings')
+feats, b_credit = features('buildings')
+features_b = feats
 city, region, by_source = {}, {}, {}
-for f in features:
+for f in features_b:
     q = f['properties']; h = q.get('height_m')
     if h is None or not math.isfinite(h): continue
     if q.get('kind') in BRIDGE_PARTS: continue         # the page draws its own bridges
@@ -94,9 +69,9 @@ for b in chosen: by_source[b['heightSource']] = by_source.get(b['heightSource'],
 (OUT / 'buildings.json').write_text(json.dumps(chosen, separators=(',', ':')))
 
 # ---- roads --------------------------------------------------------------------------------------------------
-features, r_item, r_rel = product('roads')
+features_r, r_credit = features('roads')
 roads, streets = [], []
-for f in features:
+for f in features_r:
     q = f['properties']
     if q.get('class') not in ROAD_CLASSES: continue
     p = f['geometry']['coordinates']
@@ -105,12 +80,8 @@ for f in features:
     if all(in_city(v) for v in p): streets.append(p)   # the page draws the city's streets from streets.json
 (OUT / 'streets.json').write_text(json.dumps(streets, separators=(',', ':')))
 
-def credit(item, rel):
-    q = item['properties']
-    return {'store': 'https://data.earthlight.cloud', 'product': rel, 'made': (q.get('created') or q.get('datetime') or '')[:10],
-            'checksum': item['assets']['data'].get('file:checksum')}
-source = {'url': 'https://www.openstreetmap.org/copyright', 'license': 'ODbL 1.0', 'warehouse': credit(r_item, r_rel),
-          'buildings': credit(b_item, b_rel), 'buildingCount': len(chosen_region),
+source = {'url': 'https://www.openstreetmap.org/copyright', 'license': 'ODbL 1.0', 'warehouse': r_credit,
+          'buildings': b_credit, 'buildingCount': len(chosen_region),
           'note': 'Roads are OpenStreetMap centrelines of the classes residential and above, not live traffic. '
                   'Footprints outside the city box are sampled: the tallest of each coarse cell.'}
 body = json.dumps({'roads': roads, 'source': source}, separators=(',', ':')).encode()
@@ -120,11 +91,11 @@ body = json.dumps({'roads': roads, 'source': source}, separators=(',', ':')).enc
 path = OUT / 'sources.json'; m = json.loads(path.read_text())
 m.update({'raw_building_count': sum(len(v) for v in city.values()) + sum(len(v) for v in region.values()),
           'rendered_building_count': len(chosen), 'regional_building_count': len(chosen_region),
-          'street_segments': len(streets), 'regional_road_features': len(roads), 'built_layers_retrieved': DATE})
+          'street_segments': len(streets), 'regional_road_features': len(roads), 'built_layers_retrieved': PRODUCTS['buildings'][1]})
 gone = {'sf-buildings', 'sf-streets', 'osm-regional', 'warehouse-buildings', 'warehouse-roads'}
 m['sources'] = [s for s in m['sources'] if s['id'] not in gone] + [
     {'id': 'warehouse-buildings', 'title': 'Building outlines with heights, from the esimv1 data warehouse',
-     'url': f'https://data.earthlight.cloud/{b_rel.rsplit("/", 1)[0]}/{PLACE}-{DATE}.json', 'kind': 'observed_derived',
+     'url': b_credit['entry'], 'kind': 'observed_derived',
      'license': 'ODbL 1.0 (OpenStreetMap outlines); San Francisco heights PDDL; Microsoft estimates CDLA Permissive 2.0',
      'attribution': '© OpenStreetMap contributors; City and County of San Francisco; Microsoft Global ML Building Footprints',
      'height_sources_drawn': by_source,
@@ -133,11 +104,11 @@ m['sources'] = [s for s in m['sources'] if s['id'] not in gone] + [
               f'and size. Drawn: the tallest {per_cell} of each thousandth-of-a-degree cell in the city and then the tallest of the rest up to '
               f'{CITY_BUDGET:,}, and the tallest one of each coarser cell outside it. Simplified outlines; not a census of buildings.'},
     {'id': 'warehouse-roads', 'title': 'OpenStreetMap roads, from the esimv1 data warehouse',
-     'url': f'https://data.earthlight.cloud/{r_rel.rsplit("/", 1)[0]}/{PLACE}-{DATE}.json', 'kind': 'observed_derived',
+     'url': r_credit['entry'], 'kind': 'observed_derived',
      'license': 'ODbL 1.0', 'attribution': '© OpenStreetMap contributors',
      'notes': 'Centrelines of the classes residential and above over the whole slice, the city included. Not road traffic.'}]
 path.write_text(json.dumps(m, indent=2))
-print(json.dumps({'store': STORE, 'buildings_read': m['raw_building_count'], 'city_drawn': len(chosen_city), 'per_cell': per_cell,
+print(json.dumps({'buildings_read': m['raw_building_count'], 'city_drawn': len(chosen_city), 'per_cell': per_cell,
                   'region_drawn': len(chosen_region), 'height_sources_drawn': by_source, 'roads': len(roads),
                   'major': sum(r['major'] for r in roads), 'city_streets': len(streets),
                   'bytes': {n: (OUT / n).stat().st_size for n in ('buildings.json', 'streets.json', 'regional.json.gz')}}, indent=1))
